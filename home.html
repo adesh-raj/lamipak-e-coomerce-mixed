@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LamiPak - Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <header id="site-header"></header>
+
+  <div class="container" style="padding-top:24px; padding-bottom:40px;">
+    <!-- Welcome Banner -->
+    <div class="welcome-banner animate-fade-in">
+      <h1 id="welcomeMsg">Welcome back!</h1>
+      <p id="welcomeSub">Here's your packaging business at a glance</p>
+      <div class="welcome-stats" id="welcomeStats"></div>
+    </div>
+
+    <!-- Action Items -->
+    <div class="action-items" id="actionItems"></div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+      <a href="products.html" class="quick-action-btn primary animate-fade-in-up stagger-1">
+        <span class="icon">&#128230;</span> New Order
+      </a>
+      <a href="#" class="quick-action-btn success animate-fade-in-up stagger-2" onclick="showToast('Upload', 'Artwork upload module coming soon', 'info'); return false;">
+        <span class="icon">&#127912;</span> Upload Artwork
+      </a>
+      <a href="orders.html" class="quick-action-btn outline animate-fade-in-up stagger-3">
+        <span class="icon">&#128196;</span> View Orders
+      </a>
+    </div>
+
+    <!-- Artwork Pipeline -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h2>Artwork Pipeline</h2>
+      </div>
+      <div class="card-body">
+        <div class="artwork-pipeline" id="artworkPipeline"></div>
+      </div>
+    </div>
+
+    <!-- Dashboard Grid: Recent Orders + Financial Snapshot -->
+    <div class="dashboard-grid">
+      <!-- Recent Orders -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Recent Orders</h2>
+          <a href="orders.html" class="btn-link">View All &rarr;</a>
+        </div>
+        <div class="card-body" id="recentOrders"></div>
+      </div>
+
+      <!-- Financial Snapshot -->
+      <div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header">
+            <h2>Financial Snapshot</h2>
+          </div>
+          <div class="card-body">
+            <div class="stat-grid" id="financialStats"></div>
+          </div>
+        </div>
+
+        <!-- Quick Links Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Quick Links</h2>
+          </div>
+          <div class="card-body" style="display:flex; flex-direction:column; gap:6px;">
+            <a href="products.html" class="btn btn-ghost btn-sm" style="justify-content:flex-start;">&#128230; Browse Products</a>
+            <a href="orders.html" class="btn btn-ghost btn-sm" style="justify-content:flex-start;">&#128196; Order History</a>
+            <a href="contact.html" class="btn btn-ghost btn-sm" style="justify-content:flex-start;">&#128172; Contact Support</a>
+            <a href="#" class="btn btn-ghost btn-sm" style="justify-content:flex-start;" onclick="showToast('Reports', 'Reports module coming soon', 'info'); return false;">&#128202; Download Reports</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/app.js"></script>
+  <script>
+    requireAuth();
+    initCommon('home');
+
+    const user = getUser();
+    document.getElementById('welcomeMsg').textContent = `Welcome back, ${user.name}!`;
+    document.getElementById('welcomeSub').textContent = `${user.company} — Here's your packaging business at a glance`;
+
+    // Welcome Stats
+    const orders = getOrders();
+    const pendingCount = orders.filter(o => o.status === 'pending' || o.status === 'processing').length;
+    const completedCount = orders.filter(o => o.status === 'completed').length;
+    document.getElementById('welcomeStats').innerHTML = `
+      <div class="welcome-stat"><div class="val">${orders.length}</div><div class="lbl">Total Orders</div></div>
+      <div class="welcome-stat"><div class="val">${pendingCount}</div><div class="lbl">In Progress</div></div>
+      <div class="welcome-stat"><div class="val">${completedCount}</div><div class="lbl">Completed</div></div>
+      <div class="welcome-stat"><div class="val">${formatPrice(financialData.orderedAmount)}</div><div class="lbl">Total Value</div></div>
+    `;
+
+    // Action Items
+    document.getElementById('actionItems').innerHTML = `
+      <div class="action-item urgent animate-fade-in-up stagger-1">
+        <h4>&#9888; Overdue Payment</h4>
+        <p>${formatPrice(financialData.overduePayment)} overdue since Jan 28</p>
+        <a href="#" onclick="showToast('Payment', 'Payment portal coming soon', 'info'); return false;">Pay Now &rarr;</a>
+      </div>
+      <div class="action-item warning animate-fade-in-up stagger-2">
+        <h4>&#128221; Pending Order</h4>
+        <p>${pendingCount} order(s) awaiting your confirmation</p>
+        <a href="orders.html">Review Orders &rarr;</a>
+      </div>
+      <div class="action-item info animate-fade-in-up stagger-3">
+        <h4>&#127912; Artworks Need Review</h4>
+        <p>${artworkPipeline.review} artworks ready for your review</p>
+        <a href="#" onclick="showToast('Artworks', 'Artwork review module coming soon', 'info'); return false;">Review &rarr;</a>
+      </div>
+    `;
+
+    // Artwork Pipeline
+    document.getElementById('artworkPipeline').innerHTML = `
+      <div class="pipeline-stage">
+        <div class="stage-count">${artworkPipeline.uploaded}</div>
+        <div class="stage-label">Uploaded</div>
+      </div>
+      <span class="pipeline-arrow">&rarr;</span>
+      <div class="pipeline-stage">
+        <div class="stage-count">${artworkPipeline.aiProcessing}</div>
+        <div class="stage-label">AI Processing</div>
+      </div>
+      <span class="pipeline-arrow">&rarr;</span>
+      <div class="pipeline-stage">
+        <div class="stage-count" style="background:rgba(245,158,11,0.15); color:var(--warning);">${artworkPipeline.review}</div>
+        <div class="stage-label">Needs Review</div>
+      </div>
+      <span class="pipeline-arrow">&rarr;</span>
+      <div class="pipeline-stage">
+        <div class="stage-count" style="background:rgba(69,183,93,0.15); color:var(--success);">${artworkPipeline.production}</div>
+        <div class="stage-label">In Production</div>
+      </div>
+    `;
+
+    // Recent Orders
+    const recentOrders = orders.slice(0, 4);
+    document.getElementById('recentOrders').innerHTML = recentOrders.map(order => {
+      const statusClasses = { pending: 'badge-pending', processing: 'badge-processing', confirmed: 'badge-confirmed', completed: 'badge-completed' };
+      const firstItem = order.items[0];
+      return `
+        <a href="order-detail.html?id=${order.id}" class="recent-order" style="text-decoration:none; color:inherit;">
+          <div class="recent-order-img"><img src="${firstItem ? firstItem.image : ''}" alt=""></div>
+          <div class="recent-order-info">
+            <div class="order-id">${order.id}</div>
+            <div class="order-meta">${formatDate(order.date)} &middot; <span class="badge ${statusClasses[order.status] || 'badge-pending'}">${order.statusLabel}</span></div>
+          </div>
+          <div class="recent-order-total">${formatPrice(order.total)}</div>
+        </a>
+      `;
+    }).join('');
+
+    // Financial Snapshot
+    document.getElementById('financialStats').innerHTML = `
+      <div class="stat-card accent">
+        <div class="stat-label">Ordered Amount</div>
+        <div class="stat-value">${formatPrice(financialData.orderedAmount)}</div>
+      </div>
+      <div class="stat-card success">
+        <div class="stat-label">Rebate Earned</div>
+        <div class="stat-value">${formatPrice(financialData.rebateAmount)}</div>
+      </div>
+      <div class="stat-card warning">
+        <div class="stat-label">Payment Due Soon</div>
+        <div class="stat-value">${formatPrice(financialData.paymentDueSoon)}</div>
+      </div>
+      <div class="stat-card error">
+        <div class="stat-label">Overdue</div>
+        <div class="stat-value text-error">${formatPrice(financialData.overduePayment)}</div>
+      </div>
+    `;
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LamiPak - Order Detail</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <header id="site-header"></header>
+
+  <div class="page-banner">
+    <div class="container">
+      <div class="breadcrumb">
+        <a href="orders.html">My Orders</a>
+        <span>/</span>
+        <span id="breadcrumbOrder">Order Detail</span>
+      </div>
+      <h1 id="orderTitle">Order Detail</h1>
+      <p id="orderSubtitle">Loading...</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="detail-grid" id="detailContent">
+      <!-- Main -->
+      <div id="mainContent">
+        <div class="detail-section">
+          <h3>Order Status</h3>
+          <div class="timeline" id="statusTimeline"></div>
+        </div>
+        <div class="detail-section">
+          <h3>Order Items</h3>
+          <div id="orderItems"></div>
+        </div>
+        <div class="detail-section">
+          <h3>Delivery Information</h3>
+          <div class="info-grid" id="deliveryInfo"></div>
+        </div>
+      </div>
+
+      <!-- Side Panel -->
+      <div>
+        <div class="side-card">
+          <h4>Price Summary</h4>
+          <div id="priceSummary"></div>
+        </div>
+        <div class="side-card">
+          <h4>Quick Actions</h4>
+          <div id="actionList" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+        <div class="side-card" style="background: var(--secondary-light); border-color: rgba(0,159,232,0.2);">
+          <h4 style="color: var(--primary);">Need Help?</h4>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">Our support team is available Mon-Fri 9:00-18:00 (GMT+8)</p>
+          <a href="contact.html" class="btn btn-outline btn-sm btn-full">Contact Support</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/app.js"></script>
+  <script>
+    requireAuth();
+    initCommon('orders');
+
+    const orderId = new URLSearchParams(window.location.search).get('id');
+    const order = orderId ? getOrderById(orderId) : null;
+
+    if (!order) {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="empty-state">
+          <div class="icon">&#128270;</div>
+          <h3>Order Not Found</h3>
+          <p>The order you're looking for doesn't exist or has been removed.</p>
+          <a href="orders.html" class="btn btn-primary">Back to Orders</a>
+        </div>
+      `;
+    } else {
+      renderOrderDetail(order);
+    }
+
+    function renderOrderDetail(order) {
+      document.getElementById('breadcrumbOrder').textContent = order.id;
+      document.getElementById('orderTitle').textContent = order.id;
+      document.getElementById('orderSubtitle').textContent = `Placed on ${formatDate(order.date)} — ${order.statusLabel}`;
+      document.title = `LamiPak - ${order.id}`;
+
+      // Status Timeline
+      const steps = [
+        { label: 'Ordered', icon: '&#128230;' },
+        { label: 'Under Review', icon: '&#128269;' },
+        { label: 'Pending Confirm', icon: '&#128221;' },
+        { label: 'Confirmed', icon: '&#10003;' },
+        { label: 'Completed', icon: '&#127942;' }
+      ];
+
+      const currentStep = order.statusStep || 1;
+      const progressPercent = ((currentStep - 1) / (steps.length - 1)) * 100;
+
+      document.getElementById('statusTimeline').innerHTML = `
+        <div class="progress-line" style="width: calc(${progressPercent}% - 50px);"></div>
+        ${steps.map((step, i) => {
+        const stepNum = i + 1;
+        let cls = '';
+        if (stepNum < currentStep) cls = 'done';
+        else if (stepNum === currentStep) cls = 'active';
+        return `
+            <div class="tl-step ${cls}">
+              <div class="tl-dot">${stepNum < currentStep ? '&#10003;' : step.icon}</div>
+              <div class="tl-label">${step.label}</div>
+            </div>
+          `;
+      }).join('')}
+      `;
+
+      // Order Items
+      document.getElementById('orderItems').innerHTML = order.items.map(item => `
+        <div style="display:flex; gap:16px; padding:14px 0; border-bottom:1px solid var(--border-light);">
+          <div style="width:72px; height:72px; border-radius:var(--radius-lg); overflow:hidden; flex-shrink:0; border:1px solid var(--border);">
+            <img src="${item.image}" alt="${item.name}" style="width:100%; height:100%; object-fit:cover;">
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:14px; font-weight:600;">${item.name}</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">${item.format} &middot; ${item.material} &middot; ${item.machine || ''}</div>
+            <div style="display:flex; gap:4px; margin-top:4px;">
+              ${(item.certifications || []).map(c => `<span class="badge badge-success" style="font-size:10px;">${c}</span>`).join('')}
+            </div>
+          </div>
+          <div style="text-align:right; flex-shrink:0;">
+            <div style="font-size:15px; font-weight:700;">${formatPrice(item.price * item.quantity)}</div>
+            <div style="font-size:12px; color:var(--text-muted);">${item.quantity} x ${formatPrice(item.price)}</div>
+          </div>
+        </div>
+      `).join('');
+
+      // Delivery Info
+      document.getElementById('deliveryInfo').innerHTML = `
+        <div class="info-item"><span class="label">Delivery Address</span><span class="value">${order.address || 'Not specified'}</span></div>
+        <div class="info-item"><span class="label">Expected Delivery</span><span class="value">${order.deliveryDate ? formatDate(order.deliveryDate) : 'TBD'}</span></div>
+        <div class="info-item"><span class="label">Order Date</span><span class="value">${formatDate(order.date)}</span></div>
+        <div class="info-item"><span class="label">Special Notes</span><span class="value">${order.notes || 'None'}</span></div>
+      `;
+
+      // Price Summary
+      const subtotal = order.total;
+      const tax = subtotal * 0.06;
+      document.getElementById('priceSummary').innerHTML = `
+        <div class="price-row"><span class="label">Subtotal (${order.items.length} item${order.items.length !== 1 ? 's' : ''})</span><span class="value">${formatPrice(subtotal)}</span></div>
+        <div class="price-row"><span class="label">Shipping</span><span class="value" style="color:var(--success);">Free</span></div>
+        <div class="price-row"><span class="label">Tax (6%)</span><span class="value">${formatPrice(tax)}</span></div>
+        <div class="price-row price-total"><span class="label">Total</span><span class="value">${formatPrice(subtotal + tax)}</span></div>
+      `;
+
+      // Actions
+      let actions = `
+        <button class="btn btn-ghost btn-sm" onclick="reorderItems()">&#128260; Reorder</button>
+        <button class="btn btn-ghost btn-sm" onclick="showToast('Export', 'Order exported as PDF', 'info')">&#128196; Export PDF</button>
+        <button class="btn btn-ghost btn-sm" onclick="showToast('Invoice', 'Invoice exported', 'info')">&#128195; Export Invoice</button>
+      `;
+      if (order.status === 'confirmed' || order.status === 'completed') {
+        actions += `<button class="btn btn-ghost btn-sm" onclick="showToast('Tracking', 'Logistics tracking coming soon', 'info')">&#128666; Track Shipment</button>`;
+      }
+      if (order.status === 'pending' || order.status === 'processing') {
+        actions += `<button class="btn btn-ghost btn-sm" style="color:var(--warning);" onclick="showToast('Modification', 'Modification request sent', 'warning')">&#9998; Request Modification</button>`;
+      }
+      document.getElementById('actionList').innerHTML = actions;
+    }
+
+    function reorderItems() {
+      if (!order) return;
+      order.items.forEach(item => addToCart(item.id, item.quantity));
+      showToast('Items Added', 'All items added to your cart', 'success');
+    }
+  </script>
+</body>
+
+</html>

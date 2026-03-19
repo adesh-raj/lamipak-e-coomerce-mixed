@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LamiPak - Cart & Checkout</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <header id="site-header"></header>
+
+  <div class="page-banner">
+    <div class="container">
+      <h1>Shopping Cart</h1>
+      <p>Review your items and proceed to checkout</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="cart-layout" id="cartLayout">
+      <!-- Cart Items -->
+      <div>
+        <div class="card" id="cartItemsCard">
+          <div class="card-header">
+            <h2 id="cartTitle">Your Cart</h2>
+            <button class="btn btn-ghost btn-sm" id="clearCartBtn" onclick="if(confirm('Clear all items?')){clearCart(); renderCartPage();}">Clear All</button>
+          </div>
+          <div class="card-body" id="cartItems"></div>
+        </div>
+
+        <!-- Checkout Form (hidden initially) -->
+        <div class="checkout-form" id="checkoutForm">
+          <div class="checkout-section">
+            <h3><span class="step-number">1</span> Shipping Information</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input type="text" class="form-input" id="shipName" value="Zhang San" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Phone</label>
+                <input type="text" class="form-input" id="shipPhone" value="+86 21 8888 6666" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Delivery Address</label>
+              <input type="text" class="form-input" id="shipAddress" value="369 Xinnan West Road, Kunshan, Jiangsu" required>
+            </div>
+          </div>
+
+          <div class="checkout-section">
+            <h3><span class="step-number">2</span> Delivery Preferences</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Preferred Delivery Date</label>
+                <input type="date" class="form-input" id="deliveryDate">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Shipping Method</label>
+                <select class="form-select" id="shipMethod">
+                  <option>Standard Shipping (Free)</option>
+                  <option>Express Shipping (+¥500)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="checkout-section">
+            <h3><span class="step-number">3</span> Artwork Notice</h3>
+            <div style="padding:12px 16px; background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.2); border-radius:var(--radius-lg); font-size:13px; color:var(--text-secondary); line-height:1.6;">
+              &#9888; Please select or upload artwork for each product. Orders without artwork may be delayed.
+              <a href="artworks.html" style="font-weight:600; margin-left:4px;">Manage Artworks</a>
+            </div>
+          </div>
+
+          <div class="checkout-section">
+            <h3><span class="step-number">4</span> Additional Notes</h3>
+            <div class="form-group">
+              <textarea class="form-input" id="orderNotes" rows="3" placeholder="Special instructions, custom requirements..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order Summary -->
+      <div>
+        <div class="order-summary" id="orderSummary"></div>
+      </div>
+    </div>
+
+    <!-- Order Success State -->
+    <div class="hidden" id="orderSuccess">
+      <div class="empty-state" style="padding:80px 20px;">
+        <div class="icon" style="font-size:64px; color:var(--success);">&#10003;</div>
+        <h3 style="font-size:22px; color:var(--text-primary);">Order Placed Successfully!</h3>
+        <p>Your order has been submitted and is pending review.</p>
+        <p id="successOrderId" style="font-size:16px; font-weight:700; color:var(--accent); margin:12px 0;"></p>
+        <div style="display:flex; gap:12px; justify-content:center; margin-top:20px;">
+          <a href="orders.html" class="btn btn-primary">View Orders</a>
+          <a href="products.html" class="btn btn-outline">Continue Shopping</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/app.js"></script>
+  <script>
+    requireAuth();
+    initCommon('cart');
+
+    let checkoutMode = false;
+
+    function renderCartPage() {
+      const cart = getCart();
+
+      if (!cart.length) {
+        document.getElementById('cartItemsCard').innerHTML = `
+          <div class="empty-state">
+            <div class="icon">&#128722;</div>
+            <h3>Your cart is empty</h3>
+            <p>Browse our products to get started</p>
+            <a href="products.html" class="btn btn-primary" style="margin-top:12px;">Browse Products</a>
+          </div>
+        `;
+        document.getElementById('orderSummary').innerHTML = '';
+        document.getElementById('checkoutForm').classList.remove('show');
+        return;
+      }
+
+      document.getElementById('cartTitle').textContent = `Your Cart (${cart.length} item${cart.length !== 1 ? 's' : ''})`;
+      document.getElementById('clearCartBtn').style.display = '';
+
+      const approvedArtworks = getApprovedArtworks();
+      document.getElementById('cartItems').innerHTML = cart.map(item => {
+        const artworkThumbs = approvedArtworks.map(a => `
+          <div class="artwork-thumb" onclick="selectArtwork(this, ${item.id}, ${a.id})" title="${a.name}">
+            <img src="${a.image}" alt="${a.name}">
+          </div>
+        `).join('');
+
+        return `
+          <div class="cart-item">
+            <div class="cart-item-image"><img src="${item.image}" alt="${item.name}"></div>
+            <div class="cart-item-info">
+              <div class="cart-item-title">${item.name}</div>
+              <div class="cart-item-meta">${item.format} &middot; ${item.material} &middot; ${item.machine || ''}</div>
+              <div class="cart-item-bottom">
+                <div class="qty-control">
+                  <button onclick="updateCartQuantity(${item.id}, ${item.quantity - 1}); renderCartPage();">-</button>
+                  <input type="text" value="${item.quantity}" readonly>
+                  <button onclick="updateCartQuantity(${item.id}, ${item.quantity + 1}); renderCartPage();">+</button>
+                </div>
+                <div class="cart-item-price">${formatPrice(item.price * item.quantity)}</div>
+                <button class="cart-item-remove" onclick="removeFromCart(${item.id}); renderCartPage();">&times;</button>
+              </div>
+              <div class="artwork-select-section">
+                <span class="artwork-select-label">Artwork / Design for this product:</span>
+                <div class="artwork-thumb-row">
+                  ${artworkThumbs}
+                  <a href="artworks.html" class="artwork-upload-thumb" title="Upload new artwork">+</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const subtotal = getCartTotal();
+      const tax = subtotal * 0.06;
+      const total = subtotal + tax;
+
+      document.getElementById('orderSummary').innerHTML = `
+        <h2>Order Summary</h2>
+        <div class="summary-row"><span class="label">Subtotal (${cart.length} items)</span><span class="value">${formatPrice(subtotal)}</span></div>
+        <div class="summary-row"><span class="label">Shipping</span><span class="value" style="color:var(--success);">Free</span></div>
+        <div class="summary-row"><span class="label">Tax (6%)</span><span class="value">${formatPrice(tax)}</span></div>
+        <div class="summary-divider"></div>
+        <div class="summary-total"><span class="label">Total</span><span class="value">${formatPrice(total)}</span></div>
+        <button class="btn ${checkoutMode ? 'btn-success' : 'btn-primary'} btn-lg btn-full" style="margin-top:20px;" onclick="${checkoutMode ? 'submitOrder()' : 'showCheckout()'}">
+          ${checkoutMode ? 'Place Order' : 'Proceed to Checkout'}
+        </button>
+        ${checkoutMode ? '<button class="btn btn-ghost btn-sm btn-full" style="margin-top:8px;" onclick="hideCheckout()">Back to Cart</button>' : ''}
+      `;
+    }
+
+    function showCheckout() {
+      checkoutMode = true;
+      document.getElementById('checkoutForm').classList.add('show');
+      renderCartPage();
+      document.getElementById('checkoutForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function hideCheckout() {
+      checkoutMode = false;
+      document.getElementById('checkoutForm').classList.remove('show');
+      renderCartPage();
+    }
+
+    function submitOrder() {
+      const deliveryDate = document.getElementById('deliveryDate').value;
+      const notes = document.getElementById('orderNotes').value;
+      const order = placeOrder(deliveryDate, notes);
+      if (order) {
+        document.getElementById('cartLayout').classList.add('hidden');
+        document.getElementById('orderSuccess').classList.remove('hidden');
+        document.getElementById('successOrderId').textContent = `Order ID: ${order.id}`;
+      }
+    }
+
+    function selectArtwork(el, productId, artworkId) {
+      // Deselect siblings in the same row
+      const row = el.closest('.artwork-thumb-row');
+      row.querySelectorAll('.artwork-thumb').forEach(t => t.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    renderCartPage();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LamiPak - Sign In</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <div class="login-bg">
+    <div class="login-card">
+      <div class="login-logo">LP</div>
+      <h1 class="login-title">Welcome Back</h1>
+      <p class="login-subtitle">Sign in to your LamiPak account</p>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label">Username or Email</label>
+          <input type="text" id="loginUser" class="form-input" placeholder="admin" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="loginPass" class="form-input" placeholder="admin" required>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+          <label class="form-checkbox"><input type="checkbox" checked> Remember me</label>
+          <a href="#" class="btn-link">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-full">Sign In</button>
+      </form>
+
+      <div style="text-align:center; margin-top:20px; font-size:13px; color:var(--text-muted);">
+        Demo credentials: <strong>admin / admin</strong>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    if (isLoggedIn()) window.location.href = 'home.html';
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('loginUser').value;
+      const pass = document.getElementById('loginPass').value;
+      if (login(user, pass)) {
+        window.location.href = 'home.html';
+      } else {
+        showToast('Login Failed', 'Invalid credentials. Try admin/admin.', 'error');
+      }
+    }
+  </script>
+</body>
+
+</html>
